@@ -1,0 +1,55 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Student {
+  id          Int          @id @default(autoincrement())
+  regNo       String       @unique
+  name        String
+  phone       String?
+  password    String
+  enrollments Enrollment[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Elective {
+  id             Int          @id @default(autoincrement())
+  bucket         String       // "PE-2" | "PE-3" | "PE-4"
+  name           String
+  context        String?
+  capacity       Int          @default(100)
+  remainingSeats Int          @default(100)
+  enrollments    Enrollment[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([bucket, name])
+  @@index([bucket])
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  studentId  Int
+  electiveId Int
+  bucket     String   // duplicate the bucket for faster queries/constraints
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  elective   Elective @relation(fields: [electiveId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, bucket]) // one choice per bucket
+  @@index([studentId])
+  @@index([electiveId])
+  @@index([bucket])
+}
+
